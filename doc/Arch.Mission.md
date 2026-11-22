@@ -1,11 +1,15 @@
 ---
-id:            MISSION-DRAFT-architecture
+id:            MISSION-0001
 title:         The Mission Architecture
 genre:         Architecture
 scope:         project
 project:       Mission
 language:      en
-status:        Draft
+status:        Current
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-11-21
 provenance:
   assistant:   claude-opus-5-5 (OpenCode)
   session:     ses_1c801b98cffegC65dlgIVdBMGq
@@ -13,27 +17,27 @@ relates-to:
   - SPECOPS-0001
   - APRIL-DRAFT-architecture
 decisions:
-  - MISSION-DRAFT-architecture-D1
-  - MISSION-DRAFT-architecture-D2
-  - MISSION-DRAFT-architecture-D3
-  - MISSION-DRAFT-architecture-D4
-  - MISSION-DRAFT-architecture-D5
-  - MISSION-DRAFT-architecture-D6
-  - MISSION-DRAFT-architecture-D7
-  - MISSION-DRAFT-architecture-D8
-  - MISSION-DRAFT-architecture-D9
-  - MISSION-DRAFT-architecture-D10
-  - MISSION-DRAFT-architecture-D11
-  - MISSION-DRAFT-architecture-D12
-  - MISSION-DRAFT-architecture-D13
+  - MISSION-D1
+  - MISSION-D2
+  - MISSION-D3
+  - MISSION-D4
+  - MISSION-D5
+  - MISSION-D6
+  - MISSION-D7
+  - MISSION-D8
+  - MISSION-D9
+  - MISSION-D10
+  - MISSION-D11
+  - MISSION-D12
+  - MISSION-D13
 open-questions:
-  - MISSION-DRAFT-architecture-O1
-  - MISSION-DRAFT-architecture-O2
-  - MISSION-DRAFT-architecture-O3
-  - MISSION-DRAFT-architecture-O4
-  - MISSION-DRAFT-architecture-O5
-  - MISSION-DRAFT-architecture-O6
-  - MISSION-DRAFT-architecture-O7
+  - MISSION-O1
+  - MISSION-O2
+  - MISSION-O3
+  - MISSION-O4
+  - MISSION-O5
+  - MISSION-O6
+  - MISSION-O7
 cites:
   - title:    Faster APL with Lazy Extensions
     locator:  the x86 effectors and their register use
@@ -131,7 +135,7 @@ the same description can be emitted for several instruction sets.
 language. They were surveyed in a discussion before the design session, and
 some of their features influenced the design: virtual operands resolved to
 physical registers by an allocator, as in AsmJit, became the operand binding
-(MISSION-DRAFT-architecture-D3), and calling-convention adaptation, as in
+(MISSION-D3), and calling-convention adaptation, as in
 PeachPy, shaped `function-definition`. They are not recorded as influences
 in full; the steward should confirm what else, if anything, was taken from
 them or deliberately not followed.
@@ -157,9 +161,9 @@ wrote the code at `8b91886`, which has no recorded identifier; or
 *Reconstructed*, for one inferred while drafting this record, for the steward
 to confirm or correct.
 
-### MISSION-DRAFT-architecture-D1 — Mission synthesizes and SpecOps encodes
+### MISSION-D1 — Mission synthesizes and SpecOps encodes
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Structured instruction sequences need an encoder beneath them.
 April's effectors use SBCL's assembler through VOP definitions, which ties
 them to SBCL on x86-64. SpecOps encodes instructions for many architectures
@@ -175,9 +179,9 @@ useful and not designed only for April's kernels. Reconstructed: adding the
 constructs to SpecOps itself, which would enlarge a core that SPECOPS-D1
 keeps small and freestanding.
 
-### MISSION-DRAFT-architecture-D2 — Constructs are CLOS objects composed into trees
+### MISSION-D2 — Constructs are CLOS objects composed into trees
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** April's effectors compose by concatenating instruction lists
 returned by closures. Nothing records how one fragment's output feeds the
 next, so composition is all or nothing, and no fragment can be inspected
@@ -192,9 +196,9 @@ meant to improve on. Reconstructed: a flat instruction-level intermediate
 form with optimization passes, as in compiler back ends, which would lose the
 structure recognition depends on.
 
-### MISSION-DRAFT-architecture-D3 — Values are storage bindings with abstract domains
+### MISSION-D3 — Values are storage bindings with abstract domains
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** April's kernels keep a copy of the coordinate vector in `XMM0`
 and move it in and out of a working register on every iteration, a manual
 answer to register pressure. Where such a value should live depends on the
@@ -214,9 +218,9 @@ portability; fixed register conventions as in April; full compiler-style
 register allocation over data flow, set aside as heavier than the problem
 needs, since the constructs already state lifetimes.
 
-### MISSION-DRAFT-architecture-D4 — The inventory carries the assembler and the allocation state of one emission
+### MISSION-D4 — The inventory carries the assembler and the allocation state of one emission
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Emission needs both what the target offers (register files,
 extensions, reserved registers) and what is in use at this point. The first
 is fixed for an assembler; the second changes as emission proceeds and must
@@ -233,9 +237,9 @@ inventory that is pure data with the assembler passed separately, rejected
 by the steward as less convenient, since an inventory always belongs to one
 assembler.
 
-### MISSION-DRAFT-architecture-D5 — Emission is one generic function of element and inventory
+### MISSION-D5 — Emission is one generic function of element and inventory
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Each construct emits different instructions, and the same
 construct emits different instructions on different architectures (a loop
 tail is `DEC`/`JNZ` on x86 and `SUBS`/`B.NE` on AArch64).
@@ -247,12 +251,12 @@ by calling `emit` recursively. The default method
 (`inventory.lisp#L58-L60@8b91886`) signals an error naming the classes, so an
 unimplemented combination fails loudly.
 **Alternatives:** Recorded: `(emit element context state)`, made redundant by
-MISSION-DRAFT-architecture-D4; `(emit element assembler inventory)`, rejected
+MISSION-D4; `(emit element assembler inventory)`, rejected
 for the same reason.
 
-### MISSION-DRAFT-architecture-D6 — Code sequences accept raw SpecOps forms
+### MISSION-D6 — Code sequences accept raw SpecOps forms
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Writing every instruction as an object is verbose, and much code
 needs no binding resolution at all.
 **Decision:** The items of a `elements.lisp:code-sequence@8b91886` may be
@@ -264,9 +268,9 @@ objects gradually, and the framework never requires it.
 an obstacle to prototyping. Concise construction is instead to come from
 macros that expand into element trees (Roadmap).
 
-### MISSION-DRAFT-architecture-D7 — Labels are elements
+### MISSION-D7 — Labels are elements
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SpecOps takes labels as bare symbols in an instruction list. A
 bare symbol cannot carry a scope or be reasoned about by the structural layer.
 **Decision:** `elements.lisp:assembly-label@8b91886` is a direct subclass of
@@ -278,9 +282,9 @@ symbol.
 steward because a label class helps with processing larger code segments,
 such as checking branch targets and counting references.
 
-### MISSION-DRAFT-architecture-D8 — Branch conditions are portable flag-state keywords
+### MISSION-D8 — Branch conditions are portable flag-state keywords
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Branches test the outcome of an earlier comparison. Some
 architectures branch on flags set by a separate instruction; others combine
 compare and branch.
@@ -297,9 +301,9 @@ object of its own class hierarchy that the branch delegates to. Both were
 rejected for one reason: they couple the test to the branch, which not every
 architecture does.
 
-### MISSION-DRAFT-architecture-D9 — Guarded sections are distinct from conditional branches
+### MISSION-D9 — Guarded sections are distinct from conditional branches
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** A short, rarely executed correction (a wraparound, a bounds or
 overflow fix) is a common pattern in generated code. It can be written as a
 conditional branch with no fallthrough, but only by inverting the condition
@@ -314,9 +318,9 @@ for a fork between two substantial paths.
 differently where they are built and will have different recognition
 signatures.
 
-### MISSION-DRAFT-architecture-D10 — Unrolled loops expand through a functional processor over templates
+### MISSION-D10 — Unrolled loops expand through a functional processor over templates
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Unrolling repeats a body with variations: a tail iteration that
 handles a partial vector, staggered loads and computes, shifting offsets. A
 counted loop iterates at run time with a branch back; an unrolled loop has no
@@ -336,9 +340,9 @@ template, widened by the steward to a list the processor chooses from.
 Reconstructed: a flag on `counted-loop`, which would mix two constructs that
 emit fundamentally different instruction streams.
 
-### MISSION-DRAFT-architecture-D11 — Data declarations are outside Mission
+### MISSION-D11 — Data declarations are outside Mission
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Generated code references constants, such as precomputed delta
 vectors and wraparound masks, that must be placed relative to the code.
 **Decision:** Mission synthesizes instruction sequences only. Data layout
@@ -348,9 +352,9 @@ that generalize across instruction sets.
 rejected by the steward as a separate concern served by a separate class
 hierarchy.
 
-### MISSION-DRAFT-architecture-D12 — Recognition is the inverse protocol of emission
+### MISSION-D12 — Recognition is the inverse protocol of emission
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SpecOps aims for duplex specifications that both assemble and
 disassemble (SPECOPS-D8). The properties that drive synthesis (carried
 bindings, trip counts, bias) are the ones an analysis of existing code would
@@ -364,9 +368,9 @@ is a stub that returns nil.
 its own, which would let the two directions drift apart as separate encoders
 and decoders do.
 
-### MISSION-DRAFT-architecture-D13 — Slots are %-prefixed with short class-prefix accessors
+### MISSION-D13 — Slots are %-prefixed with short class-prefix accessors
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Mission's classes sit beside SpecOps's in one package namespace,
 and many share slot names (`body`, `condition`, `bias`, `name`).
 **Decision:** Slots are named `%name`, and accessors take a short prefix per
@@ -411,7 +415,7 @@ of `assembly-construct`. Each line lists the class's own slots.
   usually runs is laid out straight, and the other out of line.
 - **Function definitions** are to emit a prolog and epilog for their calling
   convention and map parameter and return bindings to the locations it
-  dictates (MISSION-DRAFT-architecture-O7).
+  dictates (MISSION-O7).
 
 ## Operand and storage design
 
@@ -428,7 +432,7 @@ Defined in `operands.lisp` at `8b91886`:
   spilled.
 
 Where these classes ultimately live is open
-(MISSION-DRAFT-architecture-O1).
+(MISSION-O1).
 
 ## Emission design
 
@@ -450,7 +454,7 @@ Table: What each element is to emit, and the state at commit 8b91886.
 
 An element without a method signals an error through the default method.
 The output is a flat list of forms for SpecOps's `compose`. Whether objects
-may also reach SpecOps directly is MISSION-DRAFT-architecture-O2.
+may also reach SpecOps directly is MISSION-O2.
 
 The inventory is to allocate a binding by resolving its domain to one of the
 assembler's register files and taking a free register that the platform does
@@ -467,12 +471,12 @@ register read at the top and written at the bottom), and application
 recognizers find domain patterns in Mission's constructs. Recognizers fill in
 the same slots synthesis reads: a recognized counted loop takes its trip count
 from the initializing instruction and its carried bindings from liveness.
-Nothing beyond the stub of MISSION-DRAFT-architecture-D12 exists at
+Nothing beyond the stub of MISSION-D12 exists at
 `8b91886`.
 
 ## Open Questions
 
-### MISSION-DRAFT-architecture-O1 — Do storage bindings and operand descriptors belong in SpecOps?
+### MISSION-O1 — Do storage bindings and operand descriptors belong in SpecOps?
 
 In the design session the steward placed storage-binding classes in SpecOps's
 program model, and noted that SpecOps already has operand classes:
@@ -483,7 +487,7 @@ Should Mission's operand descriptors extend SpecOps's classes, or be replaced
 by them? Should `storage-binding` move to SpecOps, so that its program model
 can use bindings without Mission?
 
-### MISSION-DRAFT-architecture-O2 — Does emission end in list forms?
+### MISSION-O2 — Does emission end in list forms?
 
 `emit` is documented at `8b91886` as producing SpecOps list forms. The
 steward's stated goal is for SpecOps to accept instruction objects as well as
@@ -491,7 +495,7 @@ lists. If it does, should an `assembly-instruction` reach SpecOps's
 `compose` as an object, and what protocol must it then satisfy? Does
 emission still flatten constructs into a list?
 
-### MISSION-DRAFT-architecture-O3 — How do abstract domains reach SpecOps register files?
+### MISSION-O3 — How do abstract domains reach SpecOps register files?
 
 The design maps each domain to a register file through a generic function
 such as `resolve-domain`, with methods per assembler class. SpecOps at
@@ -502,7 +506,7 @@ SPECOPS-O6). Is `resolve-domain` defined by Mission or by SpecOps? Does the
 inventory draw from SpecOps's pool, so that reserved registers are honoured
 in one place?
 
-### MISSION-DRAFT-architecture-O4 — When are bindings released, and how far are registers shared?
+### MISSION-O4 — When are bindings released, and how far are registers shared?
 
 An `:intra-iteration` binding could be released at the end of its enclosing
 construct's emission, or explicitly. The choice decides whether two such
@@ -513,7 +517,7 @@ as the preserved and working coordinates of the worked scenario, could be
 coalesced into one register to remove a move pair. How much of this belongs
 in the inventory, and in what order?
 
-### MISSION-DRAFT-architecture-O5 — Is the inventory mutated or replaced?
+### MISSION-O5 — Is the inventory mutated or replaced?
 
 `emit` returns the inventory as its second value, which allows either
 mutating it in place or returning an updated copy. At `8b91886` its tables
@@ -522,7 +526,7 @@ keep the cheaper) simple; mutation is cheaper. April's concern about
 concurrent renders (APRIL-DRAFT-architecture-O5) requires at least that no
 two emissions share an inventory.
 
-### MISSION-DRAFT-architecture-O6 — Where do architecture differences live?
+### MISSION-O6 — Where do architecture differences live?
 
 Three mechanisms were discussed: subclasses of `inventory` per architecture,
 dispatching `emit`; methods on the SpecOps assembler class reached through
@@ -530,7 +534,7 @@ the inventory; and tests of `extn-p` inside portable methods for extensions
 within one architecture. Which is used for what? For example, is
 `invert-condition` specialized on the inventory or on the assembler?
 
-### MISSION-DRAFT-architecture-O7 — How are calling conventions modelled?
+### MISSION-O7 — How are calling conventions modelled?
 
 `function-definition` names its convention with a keyword, such as
 `:system-v` or `:win64`. The session's sketch also gave it a callee-saved
@@ -542,24 +546,24 @@ do they belong to SpecOps's architecture modules or to Mission?
 ## Roadmap
 
 1. **Inventory allocation.** Allocate, resolve and release bindings, with
-   domain resolution (MISSION-DRAFT-architecture-O3,
-   MISSION-DRAFT-architecture-O4).
+   domain resolution (MISSION-O3,
+   MISSION-O4).
 2. **Instruction emission.** Resolve operand bindings and check required
-   features (MISSION-DRAFT-architecture-O2).
+   features (MISSION-O2).
 3. **Construct emission** for guarded sections, conditional branches,
    counted loops and unrolled loops, starting with x86-64, the first target
-   April needs (MISSION-DRAFT-architecture-O6).
+   April needs (MISSION-O6).
 4. **Test suite** under the Square standard, as the secondary system
    `mission/test`.
 5. **The worked scenario end to end**, encoded by SpecOps's x86 module, as
    the first test of the class design against a real case.
 6. **Construction macros** that expand into element trees, so that
-   specifications are concise (MISSION-DRAFT-architecture-D6).
+   specifications are concise (MISSION-D6).
 7. **Function definitions and calling conventions**
-   (MISSION-DRAFT-architecture-O7).
+   (MISSION-O7).
 8. **A second architecture**, to prove that element trees are portable.
 9. **Recognizers**, beginning with counted loops and guarded sections
-   (MISSION-DRAFT-architecture-D12).
+   (MISSION-D12).
 
 ## Appendices
 
@@ -602,7 +606,7 @@ constructs below cannot yet be emitted.
 
 The move pair follows from the bindings, not from the loop: if enough
 general registers were free, the inventory could place the preserved binding
-in one and, by coalescing (MISSION-DRAFT-architecture-O4), remove the moves.
+in one and, by coalescing (MISSION-O4), remove the moves.
 The `:jb` is the inverse of the guard's `:above-equal`.
 
 ### Project structure
