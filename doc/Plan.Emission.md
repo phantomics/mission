@@ -12,6 +12,7 @@ relates-to:
   - MISSION-0001
   - SPECOPS-0001
 decisions:
+  - MISSION-D3
   - MISSION-DRAFT-emission-D1
   - MISSION-DRAFT-emission-D2
   - MISSION-DRAFT-emission-D3
@@ -56,8 +57,8 @@ This plan makes Mission emit code. It takes steps 1 to 3 of the Roadmap of
 construct emission) and settles that record's open questions MISSION-O3,
 MISSION-O4, MISSION-O5 and MISSION-O6 far enough for a first version. Its
 first target is the Motorola 68000, not x86-64: SpecOps's x86 module cannot
-yet encode the instructions Mission needs, while its M68K module covers the
-whole 68000 base set and needs only a few repairs. The plan ends with a Sega
+yet encode the instructions Mission needs, while its M68K module loads,
+covers the whole 68000 base set, and needs only a few repairs. The plan ends with a Sega
 Genesis demo built through Mission, in a sibling repository. It assumes the
 SpecOps design in [SPECOPS-0001](../../specops/doc/Arch.SpecOps.md).
 
@@ -70,7 +71,8 @@ register, and no construct with control flow has an `emit` method. Nothing
 Mission describes can yet become running code.
 
 The encoder beneath Mission is not ready for a modern target either. Probed
-in this plan's session against SpecOps at `d17a470`:
+in this plan's session against SpecOps at `d17a470`, and for M68K again at
+`828d49a`:
 
 - **x86.** The module loads, but `add`, `cmp` and `sub` fail because
   `*x86-layout*` is unbound (SPECOPS-O5), and `mov` and `jb` fail with wrong
@@ -81,14 +83,15 @@ in this plan's session against SpecOps at `d17a470`:
   `RTS`, and emits nothing for branches to labels. Its three registers are
   not interchangeable, so a 6502 target would force a model of zero-page
   memory as registers before the basics work.
-- **M68K.** The module fails to load only because `*m68k-layout*` is never
-  defined (`SPECOPS:mod/arch/m68k/base.lisp:assembler-m68k@d17a470` names
-  it). With it supplied, every plain encoding tried was correct: `ADDI.B`,
-  `MOVE.W`, `MOVEQ`, `CMPI.B`, `ADD.L`, `MULU`, `RTS` and `NOP`. Branches,
-  `DBcc` and long immediates are wrong (see SpecOps prerequisites).
+- **M68K.** The module loads, and its registers are described by
+  `*m68k-promodel*` (`SPECOPS:mod/arch/m68k/base.lisp#L5-L10@828d49a`). Every
+  plain encoding tried was correct: `ADDI.B`, `MOVE.W`, `MOVEQ`, `CMPI.B`,
+  `ADD.L`, `MULU`, `RTS` and `NOP`. Branches, `DBcc` and long immediates are
+  wrong (see SpecOps prerequisites).
 - **Core.** `compose` returns an empty vector, without error, for a
-  mnemonic missing from the lexicon (`SPECOPS:src/assembler.lisp:compose@d17a470`),
-  and the register pool is built empty for every module tried (SPECOPS-D10).
+  mnemonic missing from the lexicon (`SPECOPS:src/assembler.lisp:compose@d17a470`).
+  The register pool is built empty, and the assembler's program model is
+  empty, in each of the x86, 6502 and M68K modules (SPECOPS-D10).
 
 Emission must therefore be built and tested on its own terms, at the level of
 instruction forms, and reach encoded bytes on the 68000 once SpecOps's M68K
@@ -117,8 +120,8 @@ Decisions MISSION-DRAFT-emission-D3, MISSION-DRAFT-emission-D4,
 MISSION-DRAFT-emission-D5 and MISSION-DRAFT-emission-D6 were chosen by the
 steward in this plan's session, as were the choice of target
 (MISSION-DRAFT-emission-D1), the address domain (MISSION-DRAFT-emission-D2)
-and the place of the Genesis work (MISSION-DRAFT-emission-D12). The others are proposals made while planning, for the steward
-to confirm or correct. Alternatives are *Recorded* where they were discussed
+and the place of the Genesis work (MISSION-DRAFT-emission-D12). The others
+are proposals made while planning, for the steward to confirm or correct. Alternatives are *Recorded* where they were discussed
 in that session, and *Reconstructed* otherwise.
 
 ### MISSION-DRAFT-emission-D1 — The Motorola 68000 is the first target
@@ -130,7 +133,7 @@ target should also exercise Mission's model: real register allocation,
 counted loops, condition codes.
 **Decision:** The first target is the 68000, through SpecOps's M68K module.
 It has eight general data registers and seven usable address registers,
-condition codes that map one to one onto MISSION-D8's keywords, and a native
+condition codes that map directly onto MISSION-D8's keywords, and a native
 decrement-and-branch (`DBcc`) for counted loops. Its code can be
 position-independent through `BRA`, `BSR` and PC-relative addressing, which
 avoids needing absolute label addresses from SpecOps. It also runs on
@@ -185,7 +188,10 @@ inventory.
 register pool is built empty at `d17a470`, `locate` reads the program model
 as a property list while the pool builder expects register-file objects
 (SPECOPS-D10, SPECOPS-O6), and the x86 module's program model lacks its
-vector registers. MISSION-O3 asks how domains reach register files.
+vector registers. In the 6502 and M68K modules the assembler's program model
+is empty altogether (`asm-pmodel` returns nil, at `828d49a` for M68K), so
+there is nothing in SpecOps from which a domain's registers could be read.
+MISSION-O3 asks how domains reach register files.
 **Decision:** Mission defines `resolve-domain`, of an inventory and a domain,
 returning the target's registers for that domain in allocation order.
 Reserved registers are removed by the inventory, which takes them from an
@@ -252,13 +258,19 @@ first, which would put SpecOps work ahead of this plan.
 
 **Status:** Proposed
 **Context:** Every guarded section, branch and loop needs labels, and nested
-or repeated constructs must not collide.
+or repeated constructs must not collide, either with each other or with
+labels the user writes.
 **Decision:** The inventory keeps a counter, and `fresh-label` returns a new
-keyword built from a stem and the counter, such as `:guard-3`. Labels are
-unique within one emission. An `assembly-label` written by the user keeps its
-name.
+keyword built from the reserved prefix `∘○`, a stem and the counter, such as
+`:∘○guard-3`. The prefix, two APL characters a user is unlikely to type, is
+documented as reserved: user labels must not begin with it. Generated labels
+are therefore unique within one emission and cannot collide with user labels.
+An `assembly-label` written by the user keeps its name.
 **Alternatives:** Reconstructed: uninterned symbols, unique without a
-counter but unreadable in test expectations and listings.
+counter but unreadable in test expectations and listings; plain stems such as
+`:guard-3`, which can collide with a user's label of the same name; recording
+user labels in the inventory and skipping colliding counter values, which
+needs every user label seen before any is generated.
 
 ### MISSION-DRAFT-emission-D10 — Required features are checked when an instruction is lowered
 
@@ -269,8 +281,9 @@ wrong bytes or, given `compose`'s behaviour, none.
 **Decision:** Lowering checks each required feature with SpecOps's `extn-p`
 on the inventory's assembler and signals an error naming the instruction and
 the missing feature.
-**Alternatives:** Reconstructed: leaving the check to SpecOps, which does not
-make it for most modules.
+**Alternatives:** Reconstructed: leaving the check to SpecOps, which checks
+only instructions whose specifications declare `:for-types`, as few do
+(SPECOPS-0001, "Specification design").
 
 ### MISSION-DRAFT-emission-D11 — Tests run against a test target
 
@@ -305,19 +318,27 @@ steward as too complex and specific to the Genesis to belong to Mission.
 
 The work below is done in the SpecOps repository, under SPECOPS-O5, and is
 listed here because the M68K steps of the Roadmap depend on it. Each item was
-observed in this plan's session at `d17a470`.
+observed in this plan's session at `d17a470`, and the M68K items again at
+`828d49a`.
 
-- **The M68K module loads.** `*m68k-layout*`, a property list of the data and
-  address registers, is referenced throughout `base.lisp` but never defined;
-  only `*m68k-promodel*` is declared, and it is unbound.
+- **Label displacements are two's complement, in bytes, from the target's PC
+  base.** `SPECOPS:src/assembler.lisp:locate-relative@d17a470` encodes a
+  negative offset as sign and magnitude (`2^(n-1)` plus the offset's
+  magnitude), counts it in the assembler's units (16-bit words on the 68000)
+  rather than bytes, and measures it from the start of the instruction. The
+  68000 wants a two's complement byte displacement from PC+2, so the base is a
+  fact of each assembler. A backward branch of one unit in a 16-bit field
+  yields `#x8001`. This is a defect of the core, affecting backward branches
+  in every module.
 - **Bcc is encoded correctly.** The `b` family
-  (`SPECOPS:mod/arch/m68k/ops.lisp#L655-L662@d17a470`) uses the mask
+  (`SPECOPS:mod/arch/m68k/ops.lisp#L655-L662@828d49a`) uses the mask
   `0101CCCC`, the `Scc` and `DBcc` group; `Bcc` is `0110CCCC`. `BNE` to a
-  label currently yields `#x5600 #x8001`.
+  label currently yields `#x5600 #x8001`, wrong in both words.
 - **DBcc takes a label.** The `db` family
-  (`SPECOPS:mod/arch/m68k/ops.lisp#L614-L620@d17a470`) accepts only an
-  immediate displacement. DBRA is spelled `:dbf` in the module; `:dbra` is
-  not an accepted spelling.
+  (`SPECOPS:mod/arch/m68k/ops.lisp#L614-L620@828d49a`) accepts only an
+  immediate displacement. DBRA is spelled `:dbf` in the module
+  (`SPECOPS:mod/arch/m68k/ops.lisp#L622-L627@828d49a`); `:dbra` is not an
+  accepted spelling.
 - **Long immediates are two words.** `(:subi :l 40 :d2)` yields `#(1154 40)`,
   with a one-word immediate.
 - **Flat binary output.** A program can be written as a flat image at an
@@ -341,8 +362,8 @@ Added to `inventory.lisp`:
   assignment.
 - `resolve-domain` *inventory domain* — the registers of a domain, in
   allocation order, before reservations are removed (MISSION-DRAFT-emission-D4).
-- `fresh-label` *inventory stem* — a new label keyword
-  (MISSION-DRAFT-emission-D9).
+- `fresh-label` *inventory stem* — a new label keyword with the reserved
+  prefix `∘○` (MISSION-DRAFT-emission-D9).
 
 The inventory gains a reservations list (an initarg, merged with the target's
 fixed reservations), a label counter, and a stack of scopes recording which
@@ -430,21 +451,22 @@ and the working copy at first use, emission is to produce:
 
 ```lisp
 ((:move :w 23999 :d0)
- :loop-1
+ :∘○loop-1
  (:move :l :d1 :d2)
  (:addi :l 12 :d2)
  (:cmpi :b 40 :d2)
- (:bcs :guard-2)
+ (:bcs :∘○guard-2)
  (:subi :l 40 :d2)
- :guard-2
+ :∘○guard-2
  (:move :l :d2 :d1)
- (:dbf :d0 :loop-1))
+ (:dbf :d0 :∘○loop-1))
 ```
 
 The guard's condition `:above-equal` is inverted to `:below`, which selects
-`:bcs`. The trip count of 24000 loads as 23999 for `DBRA`. The exact label
-names follow MISSION-DRAFT-emission-D9's stems, and the form of the immediate
-move follows the M68K module once it is repaired.
+`:bcs`. The trip count of 24000 loads as 23999 for `DBRA`. The labels carry
+the reserved prefix of MISSION-DRAFT-emission-D9; their stems are
+illustrative. The form of the immediate move follows the M68K module once it
+is repaired.
 
 ## Tensions and Risks
 
@@ -457,7 +479,8 @@ move follows the M68K module once it is repaired.
   MISSION-O1 would also place bindings. They are to move when SpecOps's pool
   works (MISSION-DRAFT-emission-D4).
 - **The prerequisites gate the demo.** Steps 7 and 8 of the Roadmap cannot
-  finish before SpecOps's M68K repairs land.
+  finish before SpecOps's repairs land: the core's label displacements and
+  the M68K encodings.
 - **Out of scope:** function definitions and calling conventions (MISSION-O7),
   spilling, construction macros, recognizers, x86-64 and 6502 targets, and
   the shmup and April-to-Mission pipeline that follow the demo.
