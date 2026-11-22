@@ -5,7 +5,7 @@ genre:         Architecture
 scope:         project
 project:       Mission
 language:      en
-status:        Current
+status:        Design-Record
 authors:
   - Andrew Sengul
 approved-by:   Andrew Sengul
